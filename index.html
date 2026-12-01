@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InteriorStock</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}body{font:14px system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1f23}
+header{background:#1f3a5f;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header b{margin-right:auto;font-size:16px}
+nav button,header>button{background:#ffffff22;color:#fff;border:0;padding:7px 12px;border-radius:6px;cursor:pointer}
+nav button.on{background:#fff;color:#1f3a5f}
+main{max-width:980px;margin:14px auto;padding:0 12px}
+section{display:none;background:#fff;padding:14px;border-radius:8px}section.on{display:block}
+input,textarea,select{padding:7px;border:1px solid #c9ced6;border-radius:6px;font:inherit;max-width:100%}
+button.b{background:#1f3a5f;color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border-bottom:1px solid #e3e6ea;padding:6px;text-align:left}
+td input{width:90px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.low{color:#c0392b;font-weight:600}
+#login{max-width:320px;margin:80px auto;background:#fff;padding:20px;border-radius:8px;display:none}
+#login input{width:100%;margin:6px 0}.r{text-align:right}
+@media print{.no,header{display:none!important}body{background:#fff}section{padding:0}input,textarea{border:0!important;padding:0}main{margin:0;max-width:none}}
+</style></head><body>
+
+<div id="login"><h3>InteriorStock</h3>
+<input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password">
+<button class="b" onclick="login()">Log in</button><p id="le" style="color:#c0392b"></p></div>
+
+<div id="app" style="display:none">
+<header><b id="brand"></b>
+<nav><button data-t="stock">Stock</button><button data-t="out">Stock Out / Invoice</button><button data-t="q">Quotation</button><button data-t="hist">History</button></nav>
+<button onclick="sb.auth.signOut()">Logout</button></header>
+<main>
+<datalist id="plist"></datalist>
+
+<section id="s-stock">
+<div class="row no"><input id="f" placeholder="Search product..." oninput="drawStock()" style="flex:1"></div>
+<details class="no"><summary>+ Add new product</summary>
+<div class="row"><input id="n-name" placeholder="Name"><input id="n-sku" placeholder="SKU/Code" size="10"><input id="n-unit" placeholder="Unit (pcs/sqft)" size="10" value="pcs">
+<input id="n-price" type="number" placeholder="Price" style="width:90px"><input id="n-open" type="number" placeholder="Opening stock" style="width:110px"><input id="n-low" type="number" placeholder="Low alert" value="5" style="width:90px">
+<button class="b" onclick="addProduct()">Save</button></div></details>
+<table><thead><tr><th>Product</th><th>SKU</th><th>Price</th><th>Stock</th><th class="no"></th></tr></thead><tbody id="stock-b"></tbody></table></section>
+
+<section id="s-out"><h3>Stock Out (goods dispatched)</h3>
+<div class="row"><input id="o-no" placeholder="GST invoice no. (type yourself)"><input id="o-party" placeholder="Party name"></div>
+<div class="row no"><input id="out-p" list="plist" placeholder="Search product" style="flex:1"><input id="out-n" type="number" placeholder="Qty" style="width:90px"><button class="b" onclick="addLine('out')">Add</button></div>
+<table><thead><tr><th>Product</th><th>Qty</th><th>Unit</th><th class="no"></th></tr></thead><tbody id="out-l"></tbody></table>
+<button class="b no" onclick="saveOut()">Save &amp; reduce stock</button></section>
+
+<section id="s-q">
+<div class="row"><input id="q-co" placeholder="Our company name" style="flex:1;font-size:18px;font-weight:600">
+<input id="q-my" placeholder="Our GST no." oninput="localStorage.myg=this.value"></div>
+<h3 style="margin:4px 0">QUOTATION</h3>
+<div class="row"><input id="q-no" placeholder="Quotation no."><input id="q-date" type="date"><input id="q-party" placeholder="Customer name" style="flex:1"><input id="q-pg" placeholder="Customer GST no."></div>
+<div class="row no"><input id="q-p" list="plist" placeholder="Search product" style="flex:1"><input id="q-n" type="number" placeholder="Qty" style="width:90px"><button class="b" onclick="addLine('q')">Add</button></div>
+<table><thead><tr><th>Product</th><th>Qty</th><th>Unit</th><th>Rate</th><th class="r">Amount</th><th class="no"></th></tr></thead><tbody id="q-l"></tbody></table>
+<div class="r">Subtotal: <b id="q-sub">0.00</b><br>GST % <input id="q-gst" type="number" value="18" style="width:60px" oninput="drawLines('q')"> : <b id="q-gt">0.00</b><br><big>Total: <b id="q-tot">0.00</b></big></div>
+<textarea id="q-notes" rows="3" style="width:100%;margin-top:10px" placeholder="Terms / notes"></textarea>
+<div class="row no"><button class="b" onclick="saveQ()">Save &amp; Print / PDF</button></div></section>
+
+<section id="s-hist"><table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Ref/Invoice</th><th>Party</th></tr></thead><tbody id="hist-b"></tbody></table></section>
+</main></div>
+
+<script>
+// ===== EDIT THESE TWO (Supabase -> Project Settings -> API) =====
+const CFG={url:'https://gokyvktoldevjktidtvk.supabase.co',key:'sb_publishable_LX_2jblI5VvQJb3ibfPNXg_KOoLahgB',name:'InteriorStock'};
+// ================================================================
+const sb=supabase.createClient(CFG.url,CFG.key),$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let P=[];const L={out:[],q:[]};
+$('#brand').textContent=CFG.name;$('#q-co').value=CFG.name;$('#q-my').value=localStorage.myg||'';
+$('#q-date').value=new Date().toISOString().slice(0,10);
+
+async function login(){const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});$('#le').textContent=error?error.message:''}
+sb.auth.onAuthStateChange((_e,s)=>{$('#login').style.display=s?'none':'block';$('#app').style.display=s?'block':'none';if(s){show('stock');load()}});
+sb.auth.getSession().then(({data})=>{if(!data.session)$('#login').style.display='block'});
+
+function show(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id=='s-'+t));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));if(t=='hist')hist()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+async function load(){const{data,error}=await sb.from('products').select('*').order('name');if(error)return alert(error.message);P=data;drawStock();
+ $('#plist').innerHTML=P.map(p=>`<option value="${esc(p.name)}">`).join('')}
+function drawStock(){const f=$('#f').value.toLowerCase();
+ $('#stock-b').innerHTML=P.filter(p=>(p.name+(p.sku||'')).toLowerCase().includes(f)).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.sku)}</td><td>${p.price}</td>
+ <td class="${p.stock<=p.low_stock?'low':''}">${p.stock} ${esc(p.unit)}</td><td class="no"><button onclick="stockIn('${p.id}')">+ In</button> <button onclick="editPrice('${p.id}')">Price</button></td></tr>`).join('')}
+async function addProduct(){const name=$('#n-name').value.trim();if(!name)return alert('Name required');
+ const{data,error}=await sb.from('products').insert({name,sku:$('#n-sku').value,unit:$('#n-unit').value||'pcs',price:+$('#n-price').value||0,low_stock:+$('#n-low').value||0}).select().single();
+ if(error)return alert(error.message);const o=+$('#n-open').value;
+ if(o>0)await sb.from('stock_moves').insert({product_id:data.id,qty:o,kind:'in',ref:'Opening'});
+ document.querySelectorAll('#s-stock details input').forEach(i=>i.value=i.id=='n-unit'?'pcs':i.id=='n-low'?5:'');load()}
+async function stockIn(id){const q=+prompt('Quantity received (stock in):');if(!(q>0))return;const ref=prompt('Purchase ref / note (optional):')||'';
+ const{error}=await sb.from('stock_moves').insert({product_id:id,qty:q,kind:'in',ref});if(error)alert(error.message);load()}
+async function editPrice(id){const p=+prompt('New price:');if(isNaN(p)||p<0)return;await sb.from('products').update({price:p}).eq('id',id);load()}
+
+function addLine(m){const p=P.find(x=>x.name===$('#'+m+'-p').value.trim()),q=+$('#'+m+'-n').value;
+ if(!p||!(q>0))return alert('Pick a product from the list and enter quantity');
+ L[m].push({id:p.id,name:p.name,unit:p.unit,qty:q,price:p.price});$('#'+m+'-p').value='';$('#'+m+'-n').value='';drawLines(m)}
+function drawLines(m){const q=m=='q';
+ $('#'+m+'-l').innerHTML=L[m].map((x,i)=>`<tr><td>${esc(x.name)}</td><td><input type="number" value="${x.qty}" onchange="L.${m}[${i}].qty=+this.value;drawLines('${m}')"></td><td>${esc(x.unit)}</td>`+
+ (q?`<td><input type="number" value="${x.price}" onchange="L.q[${i}].price=+this.value;drawLines('q')"></td><td class="r">${(x.qty*x.price).toFixed(2)}</td>`:'')+
+ `<td class="no"><button onclick="L.${m}.splice(${i},1);drawLines('${m}')">✕</button></td></tr>`).join('');
+ if(q){const s=L.q.reduce((a,x)=>a+x.qty*x.price,0),g=s*(+$('#q-gst').value||0)/100;
+  $('#q-sub').textContent=s.toFixed(2);$('#q-gt').textContent=g.toFixed(2);$('#q-tot').textContent=(s+g).toFixed(2)}}
+
+async function saveOut(){const no=$('#o-no').value.trim();if(!no||!L.out.length)return alert('Invoice number and at least one item needed');
+ for(const x of L.out){const p=P.find(a=>a.id==x.id);if(p.stock<x.qty&&!confirm(`${p.name}: only ${p.stock} in stock. Continue?`))return}
+ const{error}=await sb.from('stock_moves').insert(L.out.map(x=>({product_id:x.id,qty:-x.qty,kind:'out',ref:no,party:$('#o-party').value})));
+ if(error)return alert(error.message);L.out=[];$('#o-no').value='';$('#o-party').value='';drawLines('out');alert('Saved. Stock reduced.');load()}
+async function saveQ(){if(!L.q.length)return alert('Add items first');
+ const{error}=await sb.from('quotations').insert({qno:$('#q-no').value,party:$('#q-party').value,party_gst:$('#q-pg').value,my_gst:$('#q-my').value,qdate:$('#q-date').value||null,items:L.q,gst_pct:+$('#q-gst').value||0,total:+$('#q-tot').textContent,notes:$('#q-notes').value});
+ if(error)return alert(error.message);window.print()}
+async function hist(){const{data}=await sb.from('stock_moves').select('*,products(name)').order('created_at',{ascending:false}).limit(100);
+ $('#hist-b').innerHTML=(data||[]).map(m=>`<tr><td>${new Date(m.created_at).toLocaleString()}</td><td>${esc(m.products?.name)}</td><td class="${m.qty<0?'low':''}">${m.qty>0?'+':''}${m.qty}</td><td>${esc(m.ref)}</td><td>${esc(m.party)}</td></tr>`).join('')}
+</script></body></html>
