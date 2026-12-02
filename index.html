@@ -19,7 +19,7 @@ section{display:none}section.on{display:block}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:16px}
 .stats div{padding:16px 18px;border-right:1px solid var(--line)}.stats div:last-child{border:0}.stats small{color:var(--mute);display:block}.stats b{font-size:24px;font-weight:800}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid2 .card{margin:0}h3{margin:0 0 10px;font-size:15px}
-input,textarea{padding:9px 10px;border:1px solid #cdd5d1;border-radius:8px;font:inherit;max-width:100%;background:#fff}
+input,textarea,select{padding:9px 10px;border:1px solid #cdd5d1;border-radius:8px;font:inherit;max-width:100%;background:#fff}
 input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
 button.b{background:var(--side);color:#fff;border:0;padding:9px 16px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
 button.s{background:#fff;border:1px solid #cdd5d1;border-radius:6px;padding:4px 9px;font:inherit;cursor:pointer}button.s.d{color:var(--bad)}
@@ -27,8 +27,11 @@ table{width:100%;border-collapse:collapse}th{color:var(--mute);font-weight:500;t
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}tr:last-child td{border:0}td input{width:90px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.r{text-align:right}.low{color:var(--bad);font-weight:700}.in{color:var(--ok);font-weight:700}.scroll{overflow-x:auto}
 #login{max-width:340px;margin:12vh auto;background:#fff;padding:26px;border-radius:12px;border:1px solid var(--line);display:none}#login input{width:100%;margin:6px 0}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.head h2{margin:0}
+.fg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:12px}.fg label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13px}
+.fg small{font-weight:400;color:var(--mute)}.fg input{font-weight:400;width:100%}.x{color:var(--mute);font-size:12px}
 #q-logo{max-height:60px;display:none}
-@media(max-width:800px){aside{position:static;width:auto;flex-direction:row;flex-wrap:wrap;padding:10px}aside h1{width:100%;margin:0 4px 6px}aside .out{margin:0}main{margin:0;padding:14px}.stats{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media(max-width:800px){aside{position:static;width:auto;flex-direction:row;flex-wrap:wrap;padding:10px}aside h1{width:100%;margin:0 4px 6px}aside .out{margin:0}main{margin:0;padding:14px}.stats{grid-template-columns:1fr 1fr}.grid2,.fg{grid-template-columns:1fr}}
 @media print{.no,aside{display:none!important}body{background:#fff}main{margin:0;max-width:none;padding:0}.card{border:0;padding:0}input,textarea{border:0!important;padding:0}}
 </style></head><body>
 <div id="login"><h1>InteriorStock</h1><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password">
@@ -44,13 +47,21 @@ th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}tr:las
 <div class="grid2"><div class="card"><h3>Running low</h3><div class="scroll"><table><tbody id="d-low"></tbody></table></div></div>
 <div class="card"><h3>Latest movements</h3><div class="scroll"><table><tbody id="d-mv"></tbody></table></div></div></div></section>
 
-<section id="s-stock"><h2>Stock</h2><div class="card">
-<div class="row"><input id="f" placeholder="Search product or code" oninput="drawStock()" style="flex:1"></div>
-<details><summary style="cursor:pointer;font-weight:700">Add new product</summary>
-<div class="row"><input id="n-name" placeholder="Name"><input id="n-sku" placeholder="Code" size="10"><input id="n-unit" placeholder="Unit" size="8" value="pcs">
-<input id="n-price" type="number" placeholder="Price" style="width:90px"><input id="n-open" type="number" placeholder="Opening stock" style="width:120px"><input id="n-low" type="number" placeholder="Low alert" value="5" style="width:90px">
-<button class="b" onclick="addProduct()">Save product</button></div></details>
-<div class="scroll"><table><thead><tr><th>Product</th><th>Code</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody id="stock-b"></tbody></table></div></div></section>
+<section id="s-stock"><div class="head"><h2>Stock</h2><button class="b" onclick="toggleAdd()">+ Add product</button></div>
+<div class="card" id="addcard" style="display:none"><h3 id="addh">New product</h3><div class="fg">
+<label>Product name *<input id="n-name" placeholder="e.g. Italian Black"></label>
+<label>SKU / code<input id="n-sku" placeholder="e.g. PG01"></label>
+<label>Category<input id="n-cat" list="catlist" placeholder="e.g. Polygranite Sheets"></label>
+<label>Model / thickness<input id="n-model" placeholder="e.g. 3mm"></label>
+<label>Unit<input id="n-unit" list="ulist" value="pcs"></label>
+<label>Pieces per box<input id="n-pcs" type="number" min="0" placeholder="Optional"></label>
+<label>Selling price (₹)<input id="n-price" type="number" min="0" placeholder="0"></label>
+<label id="n-ol">Stock you have now<input id="n-open" type="number" min="0" placeholder="0"><small>Saved as the opening stock.</small></label>
+<label>Low-stock alert at<input id="n-low" type="number" min="0" value="5"><small>Turns red when stock falls to this number.</small></label></div>
+<div class="row"><button class="b" id="n-save" onclick="addProduct()">Save product</button><button class="s" onclick="toggleAdd(false)">Cancel</button></div></div>
+<datalist id="ulist"><option value="pcs"><option value="boxes"><option value="sqft"><option value="sqm"><option value="rft"><option value="set"><option value="roll"><option value="kg"><option value="ltr"></datalist><datalist id="catlist"></datalist>
+<div class="card"><div class="row"><input id="f" placeholder="Search name, SKU or model" oninput="drawStock()" style="flex:1;min-width:180px"><select id="fc" onchange="drawStock()"></select><button class="s d" id="delcat" style="display:none" onclick="delCat()">Delete this category</button></div>
+<div class="scroll"><table><thead><tr><th>Product</th><th>SKU</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody id="stock-b"></tbody></table></div></div></section>
 
 <section id="s-out"><h2>Stock out</h2><div class="card">
 <div class="row"><input id="o-no" placeholder="GST invoice no. (type yourself)"><input id="o-party" list="clist" placeholder="Party name"></div>
@@ -87,8 +98,9 @@ th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}tr:las
 <section id="s-bk"><h2>Backup / Import</h2><div class="card"><h3>Backup</h3>
 <p>Downloads one Excel file with Products, Customers, Movements (all invoices and stock in/out) and Quotations.</p><button class="b" onclick="exportAll()">Download backup (Excel)</button></div>
 <div class="card"><h3>Import from Excel or CSV</h3>
-<p>Sheets named Products and Customers work best. Columns: <b>name, code, unit, price, stock, low stock</b> for products and <b>name, phone, gst, address</b> for customers. Heading names can differ slightly. Products that already exist are updated (price, code, unit); their stock is not changed. New products get their stock as opening stock.</p>
-<input type="file" accept=".xlsx,.xls,.csv" onchange="imp(this)"><p id="imp-r"></p></div></section>
+<p>Works with your tracker format (item master and category sheets with SKU, model, unit, PCS/BOX and current stock) and with the template below. Products are matched by <b>SKU</b>. Existing products are updated but their stock is never changed; new products get the sheet's current stock as opening stock. IN-OUT log sheets are skipped. Extra columns you add are kept as extra product details.</p><button class="s" onclick="tmpl()">Download blank template</button>
+<input type="file" accept=".xlsx,.xls,.csv" onchange="imp(this)"><p id="imp-r"></p></div>
+<div class="card"><h3>Clear data</h3><p>Deleted rows are removed from the database for good, so nothing piles up. Use this to clear sample data. Download a backup first if you may need it.</p><div class="row"><button class="s d" onclick="wipe('products')">Delete all products and stock history</button><button class="s d" onclick="wipe('quotations')">Delete all saved quotations</button><button class="s d" onclick="wipe('parties')">Delete all customers</button></div></div></section>
 </main></div>
 
 <script>
@@ -103,8 +115,9 @@ $('#q-date').value=new Date().toISOString().slice(0,10);
 const fail=e=>{if(e){alert(e.message);return true}};
 const bulk=async(t,rows,sel)=>{let out=[];for(let i=0;i<rows.length;i+=300){const q=sb.from(t).insert(rows.slice(i,i+300));const{data,error}=sel?await q.select():await q;if(fail(error))return null;out=out.concat(data||[])}return out};
 
+$('#pw').addEventListener('keydown',e=>{if(e.key=='Enter')login()});
 async function login(){const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});$('#le').textContent=error?error.message:''}
-sb.auth.onAuthStateChange((_e,s)=>{$('#login').style.display=s?'none':'block';$('#app').style.display=s?'block':'none';if(s){show('dash');load()}});
+let on=false;sb.auth.onAuthStateChange((_e,s)=>{$('#login').style.display=s?'none':'block';$('#app').style.display=s?'block':'none';if(s&&!on){on=true;show('dash');load()}if(!s)on=false});
 sb.auth.getSession().then(({data})=>{if(!data.session)$('#login').style.display='block'});
 const V={hist,dash,qs,rep:()=>{if(!$('#r-a').value){const d=new Date();$('#r-a').value=new Date(d.getFullYear(),d.getMonth(),1).toLocaleDateString('sv');$('#r-b').value=d.toLocaleDateString('sv')}report()}};
 function show(t){sa('section').forEach(s=>s.classList.toggle('on',s.id=='s-'+t));sa('aside [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t));V[t]&&V[t]()}
@@ -112,27 +125,39 @@ sa('aside [data-t]').forEach(b=>b.onclick=()=>show(b.dataset.t));
 
 async function load(){const[a,b]=await Promise.all([sb.from('products').select('*').order('name'),sb.from('parties').select('*').order('name')]);
  if(fail(a.error||b.error))return;P=a.data;C=b.data;drawStock();drawCust();dash();
- $('#plist').innerHTML=P.map(p=>`<option value="${esc(p.name)}">`).join('');$('#clist').innerHTML=C.map(c=>`<option value="${esc(c.name)}">`).join('')}
+ $('#plist').innerHTML=P.map(p=>`<option value="${esc(pl(p))}">`).join('');$('#clist').innerHTML=C.map(c=>`<option value="${esc(c.name)}">`).join('')}
 async function dash(){const low=P.filter(p=>p.stock<=p.low_stock);
  $('#d-n').textContent=P.length;$('#d-v').textContent=Math.round(P.reduce((a,p)=>a+p.stock*p.price,0)).toLocaleString('en-IN');$('#d-l').textContent=low.length;
- $('#d-low').innerHTML=low.length?low.slice(0,8).map(p=>`<tr><td>${esc(p.name)}</td><td class="low r">${p.stock} ${esc(p.unit)}</td></tr>`).join(''):'<tr><td>Nothing is low right now.</td></tr>';
+ $('#d-low').innerHTML=low.length?low.slice(0,8).map(p=>`<tr><td>${esc(pn(p))}</td><td class="low r">${p.stock} ${esc(p.unit)}</td></tr>`).join(''):'<tr><td>Nothing is low right now.</td></tr>';
  const since=new Date(Date.now()-30*864e5).toISOString();
- const[{count},{data:m}]=await Promise.all([sb.from('quotations').select('id',{count:'exact',head:true}).gte('created_at',since),sb.from('stock_moves').select('*,products(name)').order('created_at',{ascending:false}).limit(8)]);
+ const[{count},{data:m}]=await Promise.all([sb.from('quotations').select('id',{count:'exact',head:true}).gte('created_at',since),sb.from('stock_moves').select('*,products(name,model)').order('created_at',{ascending:false}).limit(8)]);
  $('#d-q').textContent=count||0;
- $('#d-mv').innerHTML=(m||[]).length?m.map(x=>`<tr><td>${esc(x.products?.name)}<br><small style="color:var(--mute)">${esc(x.ref||'')}</small></td><td class="${x.qty<0?'low':'in'} r">${x.qty>0?'+':''}${x.qty}</td></tr>`).join(''):'<tr><td>No stock movement yet. Add a product to begin.</td></tr>'}
+ $('#d-mv').innerHTML=(m||[]).length?m.map(x=>`<tr><td>${esc(pn(x.products))}<br><small style="color:var(--mute)">${esc(x.ref||'')}</small></td><td class="${x.qty<0?'low':'in'} r">${x.qty>0?'+':''}${x.qty}</td></tr>`).join(''):'<tr><td>No stock movement yet. Add a product to begin.</td></tr>'}
 
-function drawStock(){const f=$('#f').value.toLowerCase();
- $('#stock-b').innerHTML=P.filter(p=>(p.name+(p.sku||'')).toLowerCase().includes(f)).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.sku)}</td><td>${p.price}</td>
- <td class="${p.stock<=p.low_stock?'low':''}">${p.stock} ${esc(p.unit)}</td><td class="r"><button class="s" onclick="stockIn('${p.id}')">Stock in</button> <button class="s" onclick="editP('${p.id}')">Edit</button> <button class="s d" onclick="delP('${p.id}')">Delete</button></td></tr>`).join('')}
+const pn=p=>p?p.name+(p.model?' – '+p.model:''):'';
+const pl=p=>pn(p)+(p.sku?' ['+p.sku+']':'');
+let editId=null;
+function drawStock(){const f=$('#f').value.toLowerCase(),fc=$('#fc'),cur=fc.value,cats=[...new Set(P.map(p=>p.category).filter(Boolean))].sort();
+ fc.innerHTML='<option value="">All categories</option>'+cats.map(x=>`<option>${esc(x)}</option>`).join('');fc.value=cats.includes(cur)?cur:'';
+ $('#catlist').innerHTML=cats.map(x=>`<option value="${esc(x)}">`).join('');$('#delcat').style.display=fc.value?'':'none';
+ $('#stock-b').innerHTML=P.filter(p=>(!fc.value||p.category==fc.value)&&(p.name+(p.sku||'')+(p.model||'')).toLowerCase().includes(f)).map(p=>{
+  const sub=[p.category,p.pcs_per_box?p.pcs_per_box+' pcs/box':'',...Object.entries(p.extra||{}).map(([k,v])=>k+': '+v)].filter(Boolean).join(' · ');
+  return `<tr><td>${esc(pn(p))}${sub?'<br><span class="x">'+esc(sub)+'</span>':''}</td><td>${esc(p.sku)}</td><td>${p.price}</td>
+ <td class="${p.stock<=p.low_stock?'low':''}">${p.stock} ${esc(p.unit)}</td><td class="r"><button class="s" onclick="stockIn('${p.id}')">Stock in</button> <button class="s" onclick="editP('${p.id}')">Edit</button> <button class="s d" onclick="delP('${p.id}')">Delete</button></td></tr>`}).join('')}
 async function addProduct(){const name=$('#n-name').value.trim();if(!name)return alert('Name required');
- const{data,error}=await sb.from('products').insert({name,sku:$('#n-sku').value,unit:$('#n-unit').value||'pcs',price:+$('#n-price').value||0,low_stock:+$('#n-low').value||0}).select().single();
- if(fail(error))return;const o=+$('#n-open').value;if(o>0)await sb.from('stock_moves').insert({product_id:data.id,qty:o,kind:'in',ref:'Opening'});
- sa('#s-stock details input').forEach(i=>i.value=i.id=='n-unit'?'pcs':i.id=='n-low'?5:'');load()}
+ const d={name,sku:$('#n-sku').value.trim()||null,category:$('#n-cat').value.trim()||null,model:$('#n-model').value.trim()||null,unit:$('#n-unit').value.trim()||'pcs',pcs_per_box:+$('#n-pcs').value||null,price:+$('#n-price').value||0,low_stock:+$('#n-low').value||0};
+ if(editId){if(fail((await sb.from('products').update(d).eq('id',editId)).error))return}
+ else{const{data,error}=await sb.from('products').insert(d).select().single();if(fail(error))return;const o=+$('#n-open').value;if(o>0)await sb.from('stock_moves').insert({product_id:data.id,qty:o,kind:'in',ref:'Opening'})}
+ toggleAdd(false);load()}
+function toggleAdd(v){const c=$('#addcard');v=v??c.style.display=='none';c.style.display=v?'block':'none';
+ if(!v){editId=null;sa('#addcard input').forEach(i=>i.value=i.id=='n-unit'?'pcs':i.id=='n-low'?5:'');$('#addh').textContent='New product';$('#n-save').textContent='Save product';$('#n-ol').style.display=''}else $('#n-name').focus()}
+function editP(id){const p=P.find(x=>x.id==id);toggleAdd(false);editId=id;const set=(k,v)=>$('#'+k).value=v??'';
+ set('n-name',p.name);set('n-sku',p.sku);set('n-cat',p.category);set('n-model',p.model);set('n-unit',p.unit);set('n-pcs',p.pcs_per_box);set('n-price',p.price);set('n-low',p.low_stock);
+ $('#addh').textContent='Edit product';$('#n-save').textContent='Update product';$('#n-ol').style.display='none';$('#addcard').style.display='block';scrollTo(0,0);$('#n-name').focus()}
 async function stockIn(id){const q=+prompt('Quantity received:');if(!(q>0))return;const ref=prompt('Purchase ref / note (optional):')||'';
  fail((await sb.from('stock_moves').insert({product_id:id,qty:q,kind:'in',ref})).error);load()}
-async function editP(id){const p=P.find(x=>x.id==id),r=['Name','Code','Unit','Price','Low-stock alert'].map((l,i)=>prompt(l,[p.name,p.sku||'',p.unit,p.price,p.low_stock][i]));if(r.includes(null)||!r[0].trim())return;
- fail((await sb.from('products').update({name:r[0].trim(),sku:r[1],unit:r[2]||'pcs',price:+r[3]||0,low_stock:+r[4]||0}).eq('id',id)).error);load()}
-async function delP(id){const p=P.find(x=>x.id==id);if(!confirm(`Delete "${p.name}" and its stock history? This cannot be undone.`))return;fail((await sb.from('products').delete().eq('id',id)).error);load()}
+async function delP(id){const p=P.find(x=>x.id==id);if(!confirm(`Delete "${pn(p)}" and its stock history? This cannot be undone.`))return;fail((await sb.from('products').delete().eq('id',id)).error);load()}
+async function delCat(){const c=$('#fc').value;if(!c||!confirm(`Delete every product in "${c}" with its stock history? This cannot be undone.`))return;fail((await sb.from('products').delete().eq('category',c)).error);load()}
 
 function drawCust(){$('#c-b').innerHTML=C.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${esc(c.gst_no)}</td><td>${esc(c.address)}</td><td class="r"><button class="s" onclick="editC('${c.id}')">Edit</button> <button class="s d" onclick="delC('${c.id}')">Delete</button></td></tr>`).join('')}
 async function addCust(){const name=$('#c-name').value.trim();if(!name)return alert('Name required');
@@ -142,9 +167,9 @@ async function editC(id){const c=C.find(x=>x.id==id),r=['Name','Phone','GST no.'
 async function delC(id){if(!confirm('Delete this customer?'))return;fail((await sb.from('parties').delete().eq('id',id)).error);load()}
 function pickParty(){const c=C.find(x=>x.name===$('#q-party').value);if(c){$('#q-pg').value=c.gst_no||'';$('#q-pa').value=c.address||''}}
 
-function addLine(m){const p=P.find(x=>x.name===$('#'+m+'-p').value.trim()),q=+$('#'+m+'-n').value;
+function addLine(m){const p=P.find(x=>pl(x)===$('#'+m+'-p').value.trim()),q=+$('#'+m+'-n').value;
  if(!p||!(q>0))return alert('Pick a product from the list and enter quantity');
- L[m].push({id:p.id,name:p.name,unit:p.unit,qty:q,price:p.price});$('#'+m+'-p').value='';$('#'+m+'-n').value='';drawLines(m)}
+ L[m].push({id:p.id,name:pn(p),unit:p.unit,qty:q,price:p.price});$('#'+m+'-p').value='';$('#'+m+'-n').value='';drawLines(m)}
 function drawLines(m){const q=m=='q';
  $('#'+m+'-l').innerHTML=L[m].map((x,i)=>`<tr><td>${esc(x.name)}</td><td><input type="number" value="${x.qty}" onchange="L.${m}[${i}].qty=+this.value;drawLines('${m}')"></td><td>${esc(x.unit)}</td>`+
  (q?`<td><input type="number" value="${x.price}" onchange="L.q[${i}].price=+this.value;drawLines('q')"></td><td class="r">${(x.qty*x.price).toFixed(2)}</td>`:'')+
@@ -153,9 +178,9 @@ function drawLines(m){const q=m=='q';
 function logo(i){const f=i.files[0];if(!f)return;if(f.size>300000)return alert('Logo is too large. Use an image under 300 KB.');const r=new FileReader();r.onload=()=>{localStorage.logo=r.result;$('#q-logo').src=r.result;$('#q-logo').style.display='block'};r.readAsDataURL(f)}
 
 async function saveOut(){const no=$('#o-no').value.trim(),items=L.out.filter(x=>P.find(a=>a.id==x.id));if(!no||!items.length)return alert('Invoice number and at least one item needed');
- for(const x of items){const p=P.find(a=>a.id==x.id);if(p.stock<x.qty&&!confirm(`${p.name}: only ${p.stock} in stock. Continue?`))return}
+ for(const x of items){const p=P.find(a=>a.id==x.id);if(p.stock<x.qty&&!confirm(`${pn(p)}: only ${p.stock} in stock. Continue?`))return}
  if(fail((await sb.from('stock_moves').insert(items.map(x=>({product_id:x.id,qty:-x.qty,kind:'out',ref:no,party:$('#o-party').value})))).error))return;
- L.out=[];$('#o-no').value='';$('#o-party').value='';drawLines('out');alert('Saved. Stock reduced.');load()}
+ const sm=items.map(x=>{const p=P.find(a=>a.id==x.id);return `${pn(p)}: ${p.stock} → ${p.stock-x.qty}`}).join('\n');L.out=[];$('#o-no').value='';$('#o-party').value='';drawLines('out');alert('Invoice '+no+' saved. Stock updated:\n'+sm);load()}
 function toInv(items,party){if(!items.length)return alert('No items');L.out=items.map(x=>({id:x.id,name:x.name,unit:x.unit,qty:x.qty}));$('#o-party').value=party||'';$('#o-no').value='';drawLines('out');show('out')}
 function qdata(){return{qno:$('#q-no').value,party:$('#q-party').value,party_gst:$('#q-pg').value,party_addr:$('#q-pa').value,my_gst:$('#q-my').value,qdate:$('#q-date').value||null,items:L.q,gst_pct:+$('#q-gst').value||0,total:+$('#q-tot').textContent,notes:$('#q-notes').value}}
 async function saveQ(){if(!L.q.length)return alert('Add items first');
@@ -168,37 +193,61 @@ function openQ(id){const q=QS.find(x=>x.id==id);curQ=id;L.q=q.items||[];$('#q-no
 function invQ(id){const q=QS.find(x=>x.id==id);toInv(q.items||[],q.party)}
 async function delQ(id){if(!confirm('Delete this quotation?'))return;fail((await sb.from('quotations').delete().eq('id',id)).error);qs()}
 
-async function hist(){const{data}=await sb.from('stock_moves').select('*,products(name)').order('created_at',{ascending:false}).limit(150);H=data||[];
- $('#hist-b').innerHTML=H.map(m=>`<tr><td>${new Date(m.created_at).toLocaleString()}</td><td>${esc(m.products?.name)}</td><td class="${m.qty<0?'low':'in'}">${m.qty>0?'+':''}${m.qty}</td><td>${esc(m.ref)}</td><td>${esc(m.party)}</td><td class="r">${m.reversed?'<small>undone</small>':String(m.ref||'').startsWith('Undo:')?'':`<button class="s" onclick="undo('${m.id}')">Undo</button>`}</td></tr>`).join('')}
+async function hist(){const{data}=await sb.from('stock_moves').select('*,products(name,model)').order('created_at',{ascending:false}).limit(150);H=data||[];
+ $('#hist-b').innerHTML=H.map(m=>`<tr><td>${new Date(m.created_at).toLocaleString()}</td><td>${esc(pn(m.products))}</td><td class="${m.qty<0?'low':'in'}">${m.qty>0?'+':''}${m.qty}</td><td>${esc(m.ref)}</td><td>${esc(m.party)}</td><td class="r">${m.reversed?'<small>undone</small>':String(m.ref||'').startsWith('Undo:')?'':`<button class="s" onclick="undo('${m.id}')">Undo</button>`}</td></tr>`).join('')}
 async function undo(id){const m=H.find(x=>x.id==id);if(!confirm(`Undo this entry (${m.qty>0?'+':''}${m.qty} ${m.products?.name})? Stock will be corrected.`))return;
  if(fail((await sb.from('stock_moves').insert({product_id:m.product_id,qty:-m.qty,kind:m.kind=='in'?'out':'in',ref:'Undo: '+(m.ref||''),party:m.party})).error))return;
  await sb.from('stock_moves').update({reversed:true}).eq('id',id);load();hist()}
 
-async function report(){const a=$('#r-a').value,b=$('#r-b').value;if(!a||!b)return;const to=new Date(b);to.setDate(to.getDate()+1);
- const[{data:m},{data:q}]=await Promise.all([sb.from('stock_moves').select('product_id,qty,kind,ref').gte('created_at',a).lt('created_at',to.toISOString()).limit(10000),sb.from('quotations').select('total').gte('created_at',a).lt('created_at',to.toISOString())]);
- const R={};(m||[]).filter(x=>!String(x.ref||'').startsWith('Undo:')&&x.ref!=='Opening').forEach(x=>{const r=R[x.product_id]??={i:0,o:0};x.qty>0?r.i+=x.qty:r.o-=x.qty});
+async function report(){const a=$('#r-a').value,b=$('#r-b').value;if(!a||!b)return;const from=new Date(a+'T00:00:00'),to=new Date(b+'T00:00:00');to.setDate(to.getDate()+1);
+ const[{data:m},{data:q}]=await Promise.all([sb.from('stock_moves').select('product_id,qty,kind,ref,reversed').gte('created_at',from.toISOString()).lt('created_at',to.toISOString()).limit(10000),sb.from('quotations').select('total').gte('created_at',from.toISOString()).lt('created_at',to.toISOString())]);
+ const R={};(m||[]).filter(x=>!x.reversed&&!String(x.ref||'').startsWith('Undo:')&&x.ref!=='Opening').forEach(x=>{const r=R[x.product_id]??={i:0,o:0};x.qty>0?r.i+=x.qty:r.o-=x.qty});
  const rows=Object.entries(R).map(([id,r])=>({p:P.find(p=>p.id==id),...r})).filter(r=>r.p).sort((x,y)=>y.o-x.o);
  $('#r-sum').textContent=`Quotations: ${(q||[]).length}, worth ${(q||[]).reduce((s,x)=>s+(+x.total),0).toFixed(2)}`;
- $('#r-b').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.p.name)}</td><td class="in">${r.i}</td><td class="low">${r.o}</td><td class="r">${(r.o*r.p.price).toFixed(2)}</td></tr>`).join(''):'<tr><td>No movement in this period.</td></tr>'}
+ $('#r-b').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(pn(r.p))}</td><td class="in">${r.i}</td><td class="low">${r.o}</td><td class="r">${(r.o*r.p.price).toFixed(2)}</td></tr>`).join(''):'<tr><td>No movement in this period.</td></tr>'}
 
-async function exportAll(){const[p,c,m,q]=await Promise.all([sb.from('products').select('*').order('name'),sb.from('parties').select('*').order('name'),sb.from('stock_moves').select('*,products(name)').order('created_at').limit(50000),sb.from('quotations').select('*').order('created_at')]);
+async function exportAll(){const[p,c,m,q]=await Promise.all([sb.from('products').select('*').order('name'),sb.from('parties').select('*').order('name'),sb.from('stock_moves').select('*,products(name,model)').order('created_at').limit(50000),sb.from('quotations').select('*').order('created_at')]);
  const wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),n);
- add('Products',(p.data||[]).map(x=>({name:x.name,code:x.sku,unit:x.unit,price:x.price,stock:x.stock,low_stock:x.low_stock})));
+ add('Products',(p.data||[]).map(x=>({SKU:x.sku,Category:x.category,'Model / Thickness':x.model,Name:x.name,Unit:x.unit,'PCS/BOX':x.pcs_per_box,Price:x.price,Stock:x.stock,'Low stock':x.low_stock,...(x.extra||{})})));
  add('Customers',(c.data||[]).map(x=>({name:x.name,phone:x.phone,gst:x.gst_no,address:x.address})));
  add('Movements',(m.data||[]).map(x=>({date:x.created_at,product:x.products?.name,qty:x.qty,type:x.kind,invoice:x.ref,party:x.party})));
  add('Quotations',(q.data||[]).map(x=>({qno:x.qno,customer:x.party,customer_gst:x.party_gst,date:x.qdate,gst_pct:x.gst_pct,total:x.total,items:(x.items||[]).map(i=>`${i.name} x${i.qty} @${i.price}`).join('; ')})));
  XLSX.writeFile(wb,'InteriorStock-backup-'+new Date().toLocaleDateString('sv')+'.xlsx')}
 const K=(o,ns)=>{for(const k in o){if(ns.includes(k.toLowerCase().replace(/[^a-z]/g,'')))return o[k]}return ''};
-async function imp(inp){const f=inp.files[0];if(!f)return;let np=0,up=0,nc=0;const wb=XLSX.read(await f.arrayBuffer());
- for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn]);const s=sn.toLowerCase();if(!rows.length||/move|quot/.test(s))continue;
-  const cust=/part|cust|client/.test(s)||(!/prod|item|stock/.test(s)&&wb.SheetNames.length==1&&!confirm('Is this file a PRODUCT list?\nOK = products, Cancel = customers'));
-  if(cust){const have=new Set(C.map(c=>c.name.toLowerCase())),add=[];
-   rows.forEach(r=>{const name=String(K(r,['name','customer','party','partyname','customername'])).trim();if(name&&!have.has(name.toLowerCase())){have.add(name.toLowerCase());add.push({name,phone:String(K(r,['phone','mobile','contact'])),gst_no:String(K(r,['gst','gstno','gstin'])),address:String(K(r,['address']))})}});
-   if(await bulk('parties',add))nc+=add.length}
-  else{const have=new Map(P.map(p=>[p.name.toLowerCase(),p])),add=[],st=[];
-   for(const r of rows){const name=String(K(r,['name','product','productname','item','itemname'])).trim();if(!name)continue;
-    const d={sku:String(K(r,['sku','code','itemcode'])),unit:String(K(r,['unit','uom'])||'pcs'),price:+K(r,['price','rate','mrp','sellingprice'])||0,low_stock:+K(r,['lowstock','low','alert','minstock'])||5},ex=have.get(name.toLowerCase());
-    if(ex){await sb.from('products').update(d).eq('id',ex.id);up++}else{have.set(name.toLowerCase(),1);add.push({name,...d});st.push(+K(r,['stock','qty','quantity','opening','openingstock','closingstock'])||0)}}
-   const ins=await bulk('products',add,true);if(ins){np+=ins.length;const mv=[];ins.forEach(x=>{const q=st[add.findIndex(a=>a.name==x.name)];if(q>0)mv.push({product_id:x.id,qty:q,kind:'in',ref:'Imported'})});await bulk('stock_moves',mv)}}}
- $('#imp-r').textContent=`Done. New products: ${np}, updated: ${up}, new customers: ${nc}.`;inp.value='';load()}
+const AL=['name','product','productname','item','itemname','sku','code','itemcode','unit','uom','price','rate','mrp','sellingprice','lowstock','low','alert','minstock','stock','qty','quantity','opening','openingstock','closingstock'];
+const xtra=r=>{const o={};for(const k in r){const n=k.toLowerCase().replace(/[^a-z]/g,'');if(n&&!AL.includes(n)&&String(r[k]).trim()!=='')o[k.trim()]=r[k]}return o};
+const KNOWN=/^(sl|sl ?no\.?|sku|pattern.*|product ?name|name|model.*|thickness|unit|category|product category|pcs\/?box|(selling )?price|rate|mrp|low.*|opening stock|stock in|stock out|damage|return|current stock|stock|qty|quantity|remarks?)$/;
+const num=v=>{const n=+String(v).replace(/,/g,'');return isNaN(n)?0:n};
+async function imp(inp){const f=inp.files[0];if(!f)return;const out=$('#imp-r');out.textContent='Reading file...';
+ let np=0,up=0,nc=0;const wb=XLSX.read(await f.arrayBuffer()),M=new Map();
+ const isReg=sn=>{const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''}),hi=A.slice(0,15).findIndex(r=>r.some(c=>/^sku$/i.test(String(c).trim()))&&r.some(c=>/pattern|^product ?name$|^name$/i.test(String(c).trim())));if(hi<0)return false;const H=A[hi].map(c=>String(c).trim().toLowerCase());return H.some(h=>/category/.test(h))&&H.some(h=>/opening stock|current stock|^stock$/.test(h))};
+ const regs=wb.SheetNames.filter(sn=>!/in-?out|transaction|move|quot/.test(sn.toLowerCase())&&isReg(sn));
+ for(const sn of wb.SheetNames){const s=sn.toLowerCase();if(/in-?out|transaction|move|quot/.test(s))continue;
+  const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
+  const hi=A.slice(0,15).findIndex(r=>r.some(c=>/^sku$/i.test(String(c).trim()))&&r.some(c=>/pattern|^product ?name$|^name$/i.test(String(c).trim())));
+  if(hi>=0){if(regs.length&&!regs.includes(sn))continue;const H=A[hi].map(c=>String(c).trim().toLowerCase()),col=re=>H.findIndex(h=>re.test(h)),g=(r,i)=>i>=0?String(r[i]??'').trim():'';
+   const c={sku:col(/^sku$/),name:col(/pattern|^product ?name$|^name$/),model:col(/model|thickness/),unit:col(/^unit$/),cat:col(/category/),pcs:col(/pcs\/?box/),cur:col(/current stock|^stock$|^qty$|^quantity$/),open:col(/^opening stock$/),sin:col(/^stock in$/),sout:col(/^stock out$/),dmg:col(/^damage/),ret:col(/^return/),price:col(/^(selling )?price|^rate$|^mrp$/),low:col(/low/)};
+   const xs=H.map((h,i)=>h&&!KNOWN.test(h)?i:-1).filter(i=>i>=0);
+   for(const r of A.slice(hi+1)){const sku=g(r,c.sku),name=g(r,c.name);if(!sku||!name)continue;
+    const p=M.get(sku.toLowerCase())||{sku};Object.assign(p,{name,model:g(r,c.model)||p.model||null,unit:(g(r,c.unit)||p.unit||'pcs').toLowerCase(),category:g(r,c.cat)||p.category||sn.trim(),pcs_per_box:num(g(r,c.pcs))||p.pcs_per_box||null});
+    if(g(r,c.price)!=='')p.price=num(r[c.price]);if(g(r,c.low)!=='')p.low_stock=num(r[c.low]);if(g(r,c.cur)!=='')p.stock=num(r[c.cur]);else if(c.open>=0)p.stock=num(r[c.open])+num(r[c.sin])-num(r[c.sout])-num(r[c.dmg])+num(r[c.ret]);
+    xs.forEach(i=>{if(g(r,i)!=='')(p.extra??={})[A[hi][i].toString().trim()]=r[i]});M.set(sku.toLowerCase(),p)}}
+  else{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn]);if(!rows.length)continue;
+   const cust=/part|cust|client/.test(s)||(!/prod|item|stock/.test(s)&&wb.SheetNames.length==1&&!confirm('Is this file a PRODUCT list?\nOK = products, Cancel = customers'));
+   if(cust){const have=new Set(C.map(x=>x.name.toLowerCase())),add=[];
+    rows.forEach(r=>{const name=String(K(r,['name','customer','party','partyname','customername'])).trim();if(name&&!have.has(name.toLowerCase())){have.add(name.toLowerCase());add.push({name,phone:String(K(r,['phone','mobile','contact'])),gst_no:String(K(r,['gst','gstno','gstin'])),address:String(K(r,['address']))})}});
+    if(await bulk('parties',add))nc+=add.length}
+   else rows.forEach(r=>{const name=String(K(r,['name','product','productname','item','itemname'])).trim();if(!name)return;const x=xtra(r),p={sku:null,name,unit:String(K(r,['unit','uom'])||'pcs').toLowerCase(),stock:num(K(r,['stock','qty','quantity','opening','openingstock','closingstock']))};
+    const pr=K(r,['price','rate','mrp','sellingprice']),lo=K(r,['lowstock','low','alert','minstock']);if(pr!=='')p.price=num(pr);if(lo!=='')p.low_stock=num(lo);if(Object.keys(x).length)p.extra=x;M.set('n:'+name.toLowerCase(),p)})}}
+ const bySku=new Map(P.filter(x=>x.sku).map(x=>[x.sku.toLowerCase(),x])),byName=new Map(P.map(x=>[x.name.toLowerCase(),x])),add=[],stk=new Map(),key=d=>(d.sku||'n:'+d.name).toLowerCase();
+ for(const p of M.values()){const{stock,...d}=p;if(!d.sku)delete d.sku;const ex=d.sku?bySku.get(d.sku.toLowerCase()):byName.get(d.name.toLowerCase());
+  if(ex){if(d.extra)d.extra={...(ex.extra||{}),...d.extra};if(fail((await sb.from('products').update(d).eq('id',ex.id)).error))return;up++}
+  else{add.push(d);stk.set(key(d),stock||0)}}
+ const ins=await bulk('products',add,true);if(!ins)return;np=ins.length;
+ await bulk('stock_moves',ins.filter(x=>stk.get(key(x))>0).map(x=>({product_id:x.id,qty:stk.get(key(x)),kind:'in',ref:'Imported'})));
+ out.textContent=`Done. New products: ${np}, updated: ${up}, new customers: ${nc}.`;inp.value='';load()}
+function tmpl(){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['SKU','Category','Model / Thickness','Name','Unit','PCS/BOX','Price','Stock','Low stock'],['PG01','Polygranite Sheets','3mm','Italian Black','pcs','',1200,11,5]]),'Products');XLSX.writeFile(wb,'InteriorStock-import-template.xlsx')}
+async function wipe(t){const n={products:'ALL products and their stock history',quotations:'ALL saved quotations',parties:'ALL customers'}[t];
+ if(prompt(`This permanently deletes ${n}.\nType DELETE to confirm:`)!=='DELETE')return;
+ if(fail((await sb.from(t).delete().not('id','is',null)).error))return;L.out=[];L.q=[];drawLines('out');drawLines('q');alert('Deleted.');load()}
 </script></body></html>
